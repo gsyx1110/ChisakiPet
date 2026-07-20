@@ -1,0 +1,34 @@
+namespace ChisakiPet.App.Infrastructure;
+
+public enum PetCommand
+{
+    Interact,
+    AutomaticWalking,
+    AlwaysOnTop,
+    Size75,
+    Size100,
+    Size125,
+    Size150,
+    Startup,
+    PauseResume,
+    HideWake,
+    ImportFromCodex,
+    Exit
+}
+
+public static class PetCommandCatalog
+{
+    public static IReadOnlyList<PetCommand> SizeCommands { get; } = Array.AsReadOnly(new[]
+    {
+        PetCommand.Size75, PetCommand.Size100, PetCommand.Size125, PetCommand.Size150
+    });
+
+    public static IReadOnlyList<PetCommand> Commands { get; } = Array.AsReadOnly(
+        new[]
+        {
+            PetCommand.Interact, PetCommand.AutomaticWalking, PetCommand.AlwaysOnTop,
+            PetCommand.Size75, PetCommand.Size100, PetCommand.Size125, PetCommand.Size150,
+            PetCommand.Startup, PetCommand.PauseResume,
+            PetCommand.HideWake, PetCommand.ImportFromCodex, PetCommand.Exit
+        });
+}
