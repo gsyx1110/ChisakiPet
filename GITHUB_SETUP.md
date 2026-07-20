@@ -1,121 +1,99 @@
-# GitHub 连接与推送指南
+# GitHub 上传与更新指南(ChisakiPet)
 
-本文档说明如何把本文件夹(ChisakiPet)连接到 GitHub,以及日常如何提交和推送。
+仓库地址:**<https://github.com/gsyx1110/ChisakiPet>**(账号 `gsyx1110`,公开仓库)
 
-## 当前状态(已全部完成 ✅)
+本文件夹 `D:\ChisakiPet` 就是本地 git 仓库,与 GitHub 已连接完成:登录凭据已保存、代理已配置、大文件已走 LFS。日常只需要看第 1、2 节。
 
-- 仓库地址:**<https://github.com/gsyx1110/ChisakiPet>**(GitHub 用户名 `gsyx1110`,公开仓库)
-- 本文件夹已 `git init`,默认分支 `main`,并已推送到 GitHub。
-- **Git LFS** 已启用,`.gitattributes` 配置了 `*.exe` 走 LFS(GitHub 拒绝超过 100 MB 的普通文件,而 `ChisakiPet.App.exe` 约 175 MB),230 MB 的两个 exe 已上传成功。
-- 源码(`src/`、`tests/`、`packaging/`、解决方案文件)已从 `D:\CodexWorktrees\Playground\chisaki-desktop-pet\chisaki-desktop-pet` 复制进来并推送。按项目 `.gitignore`,`bin/`、`obj/`、`artifacts/`、`.local-nuget/` 不入库 —— 注意 `.local-nuget`(126 MB 离线包源)没有上传,克隆到新环境构建前需自行准备该目录。
-- GitHub 登录凭据已保存(Git Credential Manager),日常 push 不会再要求登录。
-- GitHub CLI(`gh` 2.96.0)已安装。若要使用 `gh` 命令(如发 Release),先执行一次 `gh auth login`。
+## 1. 日常上传(改了任何文件之后)
 
-下面第 2、3 节记录的是首次连接的做法,留作以后参考(比如换电脑时)。
-
-## 1. 前置条件
-
-| 工具 | 用途 | 状态 |
-|------|------|------|
-| Git | 版本控制 | ✅ 已安装 |
-| Git LFS | 大文件(exe)托管 | ✅ 已安装并配置 |
-| GitHub CLI (`gh`) | 命令行发 Release、管理仓库 | ✅ 已安装 2.96.0(新开终端才能识别) |
-| GitHub 账号 | 托管代码 | ✅ `gsyx1110` |
-
-> 中国大陆网络环境下访问 GitHub 可能不稳定。如果推送超时,可为 Git 配置代理(把 7890 换成你自己的代理端口):
->
-> ```powershell
-> git config --global http.proxy http://127.0.0.1:7890
-> git config --global https.proxy http://127.0.0.1:7890
-> ```
->
-> 取消代理:`git config --global --unset http.proxy`(https 同理)。
-
-## 2. 登录 GitHub(只需做一次)
-
-**新开一个 PowerShell 窗口**(让 `gh` 命令生效),运行:
+在本文件夹打开终端,三条命令:
 
 ```powershell
-gh auth login
-```
-
-按提示选择:
-
-1. **What account do you want to log into?** → `GitHub.com`
-2. **Preferred protocol?** → `HTTPS`
-3. **Authenticate Git with your GitHub credentials?** → `Yes`
-4. **How would you like to authenticate?** → `Login with a web browser`
-5. 记下终端显示的一次性代码(形如 `XXXX-XXXX`),回车后浏览器会打开,粘贴代码并授权。
-
-验证是否登录成功:
-
-```powershell
-gh auth status
-```
-
-> **本机经验**:如果 Git 推送时弹出 "Connect to GitHub" 登录窗口,选 **Sign in with a code**(设备码方式)比蓝色的 "Sign in with your browser" 可靠 —— 浏览器回调方式在本机代理环境下多次失败,设备码方式一次成功。
-
-## 3. 创建远程仓库并推送(在本文件夹执行)
-
-```powershell
-cd D:\ChisakiPet
-gh repo create ChisakiPet --private --source=. --push
-```
-
-- `--private` 表示私有仓库;想公开就换成 `--public`。
-- 该命令会自动:在你的 GitHub 账号下新建 `ChisakiPet` 仓库 → 添加为 `origin` 远程 → 推送 `main` 分支(含 LFS 大文件,约 230 MB,首次推送需要一些时间)。
-
-完成后用浏览器打开仓库:
-
-```powershell
-gh repo view --web
-```
-
-## 4. 日常提交与推送
-
-以后每次修改文件后:
-
-```powershell
-git add -A                 # 暂存所有改动
+git add -A                    # 暂存所有改动
 git commit -m "说明这次改了什么"
-git push                   # 推送到 GitHub
+git push                      # 上传到 GitHub
 ```
 
 常用查看命令:
 
 ```powershell
-git status        # 当前改动
-git log --oneline # 提交历史
-git lfs ls-files  # 哪些文件由 LFS 管理
+git status         # 有哪些改动还没提交
+git log --oneline  # 提交历史
+git lfs ls-files   # 哪些大文件由 LFS 管理
 ```
 
-## 5. 关于大文件(exe)的重要说明
+## 2. 更新源码(重要:源码有两份!)
 
-- GitHub 普通文件上限 **100 MB**;超过 50 MB 会警告。本仓库用 Git LFS 绕过该限制。
-- 免费账号的 LFS 有**存储和每月下载带宽配额**(GB 级别),超出需付费。exe 每提交一个新版本都会占用一份新的 LFS 存储。
-- **更推荐的发布方式**:安装包不放进仓库,而是发布到 GitHub Releases(单文件最大 2 GB,下载不占 LFS 配额):
+源码的**原始开发目录**在:
+
+```
+D:\CodexWorktrees\Playground\chisaki-desktop-pet\chisaki-desktop-pet
+```
+
+那边**不是** git 仓库,改动不会自动出现在这里。在那边改完代码后,先同步过来再提交:
+
+```powershell
+robocopy "D:\CodexWorktrees\Playground\chisaki-desktop-pet\chisaki-desktop-pet" "D:\ChisakiPet" /E /XD bin obj artifacts .local-nuget .git
+cd D:\ChisakiPet
+git add -A
+git commit -m "更新源码:xxx"
+git push
+```
+
+> robocopy 的 `/XD` 排除了编译垃圾(`bin`、`obj`,约 400 MB)、构建产物(`artifacts`)和离线包源(`.local-nuget`),这些按项目 `.gitignore` 不入库。
+>
+> ⚠️ `.local-nuget`(126 MB)没有上传到 GitHub。README 的离线构建依赖它,别人克隆仓库后需要自行准备;想把它也传上去的话,需从 `.gitignore` 删掉那一行并重新提交。
+
+新编译出的 exe 想更新到仓库,把 `artifacts\portable\ChisakiPet.App.exe` 和 `artifacts\installer\ChisakiPet-Setup-<版本>.exe` 复制到本文件夹根目录覆盖,再按第 1 节提交即可(exe 自动走 LFS)。
+
+## 3. 发布新版本(推荐用 Release 而不是仓库存 exe)
+
+GitHub Releases 单文件上限 2 GB、下载不占 LFS 配额,适合发布安装包。gh CLI 已安装(2.96.0),首次使用先登录一次:
+
+```powershell
+gh auth login    # 选 GitHub.com → HTTPS → Yes → Login with a web browser
+```
+
+然后发布:
+
+```powershell
+gh release create v1.0.0 ChisakiPet-Setup-1.0.0.exe ChisakiPet.App.exe --title "v1.0.0" --notes "首个发布版本"
+```
+
+以后 exe 每出新版本都会占一份新的 LFS 存储(免费额度 GB 级),如果版本发得多,建议改为:仓库只放源码,exe 只发 Release。
+
+## 4. 登录与网络问题排查(本机实测经验)
+
+- **弹出 "Connect to GitHub" 登录窗口** → 点灰色的 **Sign in with a code**(设备码方式),在浏览器打开的 github.com/login/device 页面输入代码并授权。
+  **不要**点蓝色的 "Sign in with your browser" —— 浏览器回调方式在本机代理环境下反复失败,还会弄丢已存凭据;设备码方式一次成功。
+- **push 卡住 / 超时** → GitHub 必须走代理。本仓库已配置 `http.proxy = http://127.0.0.1:7890`(repo 级)。若代理端口变了:
 
   ```powershell
-  gh release create v1.0.0 ChisakiPet-Setup-1.0.0.exe ChisakiPet.App.exe --title "v1.0.0" --notes "首个发布版本"
+  git config http.proxy http://127.0.0.1:新端口
   ```
 
-  如果以后源代码也放进这个仓库,建议把 exe 从仓库中移除、只走 Releases 发布。
+  推送 230 MB 大文件时代理节点速度很关键,慢节点会拖到数小时,先在代理软件里切个快节点。
+- **push 报 `exceeds GitHub's file size limit of 100.00 MB`** → 该文件没走 LFS。检查 `.gitattributes` 是否覆盖了它的后缀,规则要在 `git add` 之前就位。
+- **winget / 直连下载 GitHub 文件卡死** → winget 的下载服务不走系统代理,改用 `Invoke-WebRequest -Uri 链接 -OutFile 文件 -Proxy http://127.0.0.1:7890`。
 
-## 6. 不用 GitHub CLI 的替代方法(网页方式)
+## 5. 换电脑 / 重新克隆
 
-1. 浏览器打开 <https://github.com/new>,填写仓库名 `ChisakiPet`,**不要**勾选任何初始化选项(README/.gitignore/License),点 Create repository。
-2. 回到本文件夹执行(把 `你的用户名` 换成实际 GitHub 用户名):
+新环境装好 Git、Git LFS、GitHub CLI 并 `gh auth login` 后:
 
-   ```powershell
-   git remote add origin https://github.com/你的用户名/ChisakiPet.git
-   git push -u origin main
-   ```
+```powershell
+git lfs install
+gh repo clone gsyx1110/ChisakiPet
+```
 
-3. 首次推送会弹出浏览器登录窗口(Git Credential Manager),登录一次后凭据会保存,以后不再询问。
+克隆后记得按需配置代理(第 4 节),并自行准备 `.local-nuget` 才能按 README 离线构建。
 
-## 7. 常见问题
+## 6. 首次搭建记录(2026-07-20,仅供参考)
 
-- **`gh` 提示不是命令** → 刚装完需要新开终端窗口;仍不行则重启电脑或检查 winget 安装是否成功。
-- **push 报 `this exceeds GitHub's file size limit of 100.00 MB`** → 说明该文件没走 LFS。确认 `.gitattributes` 里有对应规则,且文件是在规则生效后才 `git add` 的。
-- **push 卡住/超时** → 大概率是网络问题,参考第 1 节配置代理后重试。
-- **换了电脑想继续开发** → 新电脑装好 Git、Git LFS、gh 并登录后,执行 `gh repo clone 你的用户名/ChisakiPet` 即可。
+当时做过的事,新项目可照此流程:
+
+1. `git init -b main` 初始化仓库;`git lfs install` + `git lfs track "*.exe"` 让大文件走 LFS(GitHub 拒绝 >100 MB 普通文件)。
+2. 在 <https://github.com/new> 网页创建空仓库(不勾选 README 等初始化选项)。
+3. `git remote add origin https://github.com/用户名/仓库名.git` 关联远程 —— 注意用户名以 GitHub 页面右上角头像里显示的为准(本账号是 `gsyx1110`,不是邮箱前缀)。
+4. `git config http.proxy http://127.0.0.1:7890` 配置代理。
+5. `git push -u origin main` 首次推送,弹窗登录用**设备码**方式。
+6. 源码从开发目录 robocopy 过来(排除编译垃圾)后提交推送。
