@@ -2,15 +2,16 @@
 
 本文档说明如何把本文件夹(ChisakiPet)连接到 GitHub,以及日常如何提交和推送。
 
-## 当前状态(已替你完成的部分)
+## 当前状态(已全部完成 ✅)
 
-- 本文件夹已执行 `git init`,是一个本地 Git 仓库,默认分支为 `main`。
-- 已安装并启用 **Git LFS**(大文件存储),`.gitattributes` 中配置了 `*.exe` 走 LFS。
-  这是必须的:GitHub 拒绝超过 100 MB 的普通文件,而 `ChisakiPet.App.exe` 约 175 MB。
-- 所有文件已完成首次提交(commit)。
-- GitHub CLI(`gh` 命令)已通过 winget 安装。
+- 仓库地址:**<https://github.com/gsyx1110/ChisakiPet>**(GitHub 用户名 `gsyx1110`,公开仓库)
+- 本文件夹已 `git init`,默认分支 `main`,并已推送到 GitHub。
+- **Git LFS** 已启用,`.gitattributes` 配置了 `*.exe` 走 LFS(GitHub 拒绝超过 100 MB 的普通文件,而 `ChisakiPet.App.exe` 约 175 MB),230 MB 的两个 exe 已上传成功。
+- 源码(`src/`、`tests/`、`packaging/`、解决方案文件)已从 `D:\CodexWorktrees\Playground\chisaki-desktop-pet\chisaki-desktop-pet` 复制进来并推送。按项目 `.gitignore`,`bin/`、`obj/`、`artifacts/`、`.local-nuget/` 不入库 —— 注意 `.local-nuget`(126 MB 离线包源)没有上传,克隆到新环境构建前需自行准备该目录。
+- GitHub 登录凭据已保存(Git Credential Manager),日常 push 不会再要求登录。
+- GitHub CLI(`gh` 2.96.0)已安装。若要使用 `gh` 命令(如发 Release),先执行一次 `gh auth login`。
 
-**只剩两步没有做,因为需要你本人登录 GitHub:见下面第 2、3 节。**
+下面第 2、3 节记录的是首次连接的做法,留作以后参考(比如换电脑时)。
 
 ## 1. 前置条件
 
@@ -18,8 +19,8 @@
 |------|------|------|
 | Git | 版本控制 | ✅ 已安装 |
 | Git LFS | 大文件(exe)托管 | ✅ 已安装并配置 |
-| GitHub CLI (`gh`) | 命令行创建仓库、登录 | ✅ 已安装(新开终端才能识别) |
-| GitHub 账号 | 托管代码 | 需自备,注册地址 <https://github.com/signup> |
+| GitHub CLI (`gh`) | 命令行发 Release、管理仓库 | ✅ 已安装 2.96.0(新开终端才能识别) |
+| GitHub 账号 | 托管代码 | ✅ `gsyx1110` |
 
 > 中国大陆网络环境下访问 GitHub 可能不稳定。如果推送超时,可为 Git 配置代理(把 7890 换成你自己的代理端口):
 >
@@ -51,6 +52,8 @@ gh auth login
 ```powershell
 gh auth status
 ```
+
+> **本机经验**:如果 Git 推送时弹出 "Connect to GitHub" 登录窗口,选 **Sign in with a code**(设备码方式)比蓝色的 "Sign in with your browser" 可靠 —— 浏览器回调方式在本机代理环境下多次失败,设备码方式一次成功。
 
 ## 3. 创建远程仓库并推送(在本文件夹执行)
 
