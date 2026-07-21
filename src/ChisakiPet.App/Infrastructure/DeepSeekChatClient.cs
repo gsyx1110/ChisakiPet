@@ -21,7 +21,7 @@ public sealed class DeepSeekChatClient
         var apiKey = _keyStore.Load();
         if (string.IsNullOrWhiteSpace(apiKey))
         {
-            throw new InvalidOperationException("请先在宠物设置中保存 DeepSeek API Key。");
+            return OfflineReply(conversation, petName);
         }
 
         var messages = new List<ChatMessage>
@@ -55,6 +55,22 @@ public sealed class DeepSeekChatClient
         return string.IsNullOrWhiteSpace(content) ? "宠物暂时没有生成回复。" : content;
     }
 
+    private static string OfflineReply(IReadOnlyList<ChatMessage> conversation, string petName)
+    {
+        var text = conversation.LastOrDefault(message => message.Role == "user")?.Content.Trim() ?? string.Empty;
+        if (text.Contains("你好", StringComparison.OrdinalIgnoreCase) || text.Contains("hello", StringComparison.OrdinalIgnoreCase))
+            return $"你好呀，我是{petName}。今天也会陪着你。";
+        if (text.Contains("谢谢", StringComparison.OrdinalIgnoreCase) || text.Contains("thank", StringComparison.OrdinalIgnoreCase))
+            return "不用客气，能陪到你我就很开心。";
+        if (text.Contains("累", StringComparison.OrdinalIgnoreCase) || text.Contains("疲", StringComparison.OrdinalIgnoreCase))
+            return "听起来你有点累了。先休息一下，我会安静陪着你。";
+        if (text.Contains("再见", StringComparison.OrdinalIgnoreCase) || text.Contains("bye", StringComparison.OrdinalIgnoreCase))
+            return "好呀，晚点见。记得照顾好自己。";
+        return string.IsNullOrWhiteSpace(text)
+            ? $"我在这里陪着你，{petName}随时可以听你说。"
+            : $"我听到了：{text}。我现在是离线模式，但会认真陪着你。";
+    }
+
     public async Task<string> SummarizeMemoryAsync(string existingSummary,
         IReadOnlyList<ChatMessage> olderMessages, string petName,
         CancellationToken cancellationToken = default)
@@ -62,7 +78,7 @@ public sealed class DeepSeekChatClient
         var apiKey = _keyStore.Load();
         if (string.IsNullOrWhiteSpace(apiKey))
         {
-            throw new InvalidOperationException("请先在宠物设置中保存 DeepSeek API Key。");
+            return LocalMemorySummary(existingSummary, olderMessages);
         }
 
         var source = new StringBuilder();
@@ -113,5 +129,16 @@ public sealed class DeepSeekChatClient
             throw new InvalidOperationException("DeepSeek 没有生成记忆摘要，请稍后重试。");
         }
         return content;
+    }
+
+    private static string LocalMemorySummary(string existingSummary, IReadOnlyList<ChatMessage> olderMessages)
+    {
+        var lines = olderMessages.Where(message => message.Role == "user")
+            .Select(message => message.Content.Trim())
+            .Where(content => content.Length > 0)
+            .TakeLast(8);
+        var recent = string.Join("；", lines);
+        return string.IsNullOrWhiteSpace(recent) ? existingSummary :
+            string.IsNullOrWhiteSpace(existingSummary) ? $"最近提到：{recent}" : $"{existingSummary}\n最近提到：{recent}";
     }
 }
