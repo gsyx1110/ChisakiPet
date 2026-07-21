@@ -57,6 +57,16 @@ public sealed class LivelinessPlanner
         return context with { ConsecutiveIgnoredActions = count, Mood = count > 3 ? PetMood.Bored : context.Mood };
     }
 
+    public LivelinessContext Refresh(LivelinessContext context)
+    {
+        ArgumentNullException.ThrowIfNull(context);
+        var now = _timeProvider.GetUtcNow();
+        var mood = now - context.LastInteraction > TimeSpan.FromMinutes(30)
+            ? PetMood.Bored
+            : context.Mood;
+        return context with { Now = now, Mood = mood };
+    }
+
     public LivelinessAction? TryNextAutomaticAction(LivelinessContext context, BehaviorMode behaviorMode = BehaviorMode.Idle, AnimationState? previousAnimation = null)
     {
         ArgumentNullException.ThrowIfNull(context);

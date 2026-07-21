@@ -515,8 +515,10 @@ public partial class PetWindow : Window
 
     private void SyncLivelinessFlags(bool? isPaused = null, bool? isFullscreen = null, bool? isHidden = null)
     {
-        _livelinessContext = _livelinessContext with
+        var now = DateTimeOffset.UtcNow;
+        _livelinessContext = _livelinessPlanner.Refresh(_livelinessContext) with
         {
+            Now = now,
             Mode = _settings.ActivityMode,
             IsPaused = isPaused ?? _settings.Paused,
             IsFullscreen = isFullscreen ?? _isFullscreen,
