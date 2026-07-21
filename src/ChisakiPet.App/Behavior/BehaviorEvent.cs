@@ -11,6 +11,8 @@ public abstract record BehaviorEvent
 
     public sealed record DragStarted : BehaviorEvent;
 
+    public sealed record DragMoved(int Direction) : BehaviorEvent;
+
     public sealed record DragEnded : BehaviorEvent;
 
     public sealed record PauseChanged(bool IsPaused) : BehaviorEvent;

@@ -18,6 +18,20 @@ public sealed class BehaviorControllerTests
     }
 
     [Fact]
+    public void DraggingUsesDirectionalWalkingFramesWithoutMovingTheWindow()
+    {
+        var controller = CreateController();
+        controller.Handle(new BehaviorEvent.DragStarted());
+
+        var decision = controller.Handle(new BehaviorEvent.DragMoved(-1));
+
+        Assert.Equal(BehaviorMode.Dragging, decision.Mode);
+        Assert.Equal(AnimationState.RunningLeft, decision.Animation);
+        Assert.Equal(0, decision.HorizontalVelocity);
+        Assert.True(decision.Loop);
+    }
+
+    [Fact]
     public void PausedModeBlocksUserAndAutomaticActions()
     {
         var controller = CreateController();

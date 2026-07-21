@@ -11,7 +11,9 @@ public sealed record AppSettings(
     bool AlwaysOnTop = true,
     bool StartWithWindows = false,
     bool Paused = false,
-    ActivityMode ActivityMode = ActivityMode.Normal)
+    ActivityMode ActivityMode = ActivityMode.Normal,
+    string UiLanguage = "zh-CN",
+    string PetName = "Chisaki")
 {
     public static AppSettings Default { get; } = new();
 }

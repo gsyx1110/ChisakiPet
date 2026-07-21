@@ -9,7 +9,9 @@ public sealed class PetCommandCatalogTests
     {
         var expected = new[]
         {
-            PetCommand.Interact, PetCommand.AutomaticWalking, PetCommand.AlwaysOnTop,
+            PetCommand.Interact, PetCommand.WalkLeft, PetCommand.WalkRight, PetCommand.Chat,
+            PetCommand.PetSettings,
+            PetCommand.AutomaticWalking, PetCommand.AlwaysOnTop,
             PetCommand.Size75, PetCommand.Size100, PetCommand.Size125, PetCommand.Size150,
             PetCommand.Startup, PetCommand.PauseResume,
             PetCommand.HideWake, PetCommand.ImportFromCodex, PetCommand.Exit

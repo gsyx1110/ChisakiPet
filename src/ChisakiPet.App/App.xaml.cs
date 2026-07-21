@@ -45,6 +45,10 @@ public partial class App : System.Windows.Application
             services.AddSingleton(startupService);
             services.AddSingleton<AtlasDecoder>();
             services.AddSingleton<CodexHatchPetImporter>();
+            services.AddSingleton<DeepSeekApiKeyStore>();
+            services.AddSingleton<ConversationMemoryStore>();
+            services.AddSingleton<DeepSeekChatClient>();
+            services.AddSingleton<ConversationMemoryCompactor>();
             services.AddSingleton<IForegroundWindowApi, Win32ForegroundWindowApi>();
             services.AddSingleton<FullscreenDetector>();
             services.AddSingleton<IRandomSource, AppRandomSource>();
@@ -66,7 +70,8 @@ public partial class App : System.Windows.Application
             services.AddSingleton<TrayController>(provider =>
             {
                 var pet = provider.GetRequiredService<PetWindow>();
-                return new TrayController(pet.ExecuteCommand, pet.IsCommandChecked);
+                return new TrayController(pet.ExecuteCommand, pet.IsCommandChecked,
+                    () => pet.UiLanguage, () => pet.PetName);
             });
             _services = services.BuildServiceProvider();
             _singleInstance = _services.GetRequiredService<SingleInstanceCoordinator>();

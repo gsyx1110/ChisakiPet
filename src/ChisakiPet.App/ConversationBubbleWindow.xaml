@@ -1,0 +1,68 @@
+<Window x:Class="ChisakiPet.App.ConversationBubbleWindow"
+        xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+        xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+        Width="380"
+        Height="330"
+        WindowStyle="None"
+        AllowsTransparency="True"
+        Background="Transparent"
+        ShowInTaskbar="False"
+        ResizeMode="NoResize"
+        Topmost="True">
+    <Grid Margin="8,8,8,18">
+        <Grid>
+            <!-- One closed path avoids seams and defines the entire cloud silhouette. -->
+            <Path Fill="#FCFAFF"
+                  Stroke="#D9CDF5"
+                  StrokeThickness="1.5"
+                  Data="M 52,278 L 42,304 L 78,278
+                        C 24,278 4,248 14,218
+                        C 20,199 34,187 51,181
+                        C 23,159 24,120 49,99
+                        C 64,85 84,80 105,84
+                        C 106,50 134,24 158,27
+                        C 181,0 222,3 243,31
+                        C 253,44 259,58 258,72
+                        C 292,62 329,83 337,116
+                        C 343,140 334,162 316,177
+                        C 340,194 349,226 336,250
+                        C 325,270 306,278 280,278 Z">
+                <Path.Effect>
+                <DropShadowEffect BlurRadius="16" ShadowDepth="4" Opacity="0.22" Color="#4A3567" />
+                </Path.Effect>
+            </Path>
+            <!-- All interactive content stays inside the cloud's central safe area. -->
+            <Grid Margin="54,92,54,38" ClipToBounds="True">
+                <Grid.RowDefinitions>
+                    <RowDefinition Height="Auto" />
+                    <RowDefinition Height="*" />
+                    <RowDefinition Height="Auto" />
+                    <RowDefinition Height="Auto" />
+                </Grid.RowDefinitions>
+                <Grid>
+                    <TextBlock x:Name="HeaderText" FontSize="13" FontWeight="SemiBold" Foreground="#6F4EA4" />
+                    <Button x:Name="CloseButton" HorizontalAlignment="Right" VerticalAlignment="Center" BorderThickness="0" Background="Transparent" Foreground="#8F7DA8" FontSize="16" Padding="5,0" Click="OnClose">×</Button>
+                </Grid>
+                <ScrollViewer Grid.Row="1" VerticalScrollBarVisibility="Auto" HorizontalScrollBarVisibility="Disabled" Margin="0,8,0,4" ClipToBounds="True">
+                    <StackPanel>
+                        <TextBlock x:Name="ReplyText" FontSize="14" LineHeight="20" Foreground="#312640" TextWrapping="Wrap" />
+                        <Border x:Name="QuestionPanel" Background="#F1ECFA" CornerRadius="12" Padding="10,6" Margin="0,10,0,0" Visibility="Collapsed">
+                            <TextBlock x:Name="QuestionText" FontSize="12" Foreground="#68597B" TextWrapping="Wrap" />
+                        </Border>
+                    </StackPanel>
+                </ScrollViewer>
+                <TextBlock x:Name="StatusText" Grid.Row="2" Foreground="#806F92" FontSize="12" TextWrapping="Wrap" TextTrimming="CharacterEllipsis" MaxHeight="32" Margin="0,3,0,7" />
+                <Border Grid.Row="3" Background="#F1ECFA" CornerRadius="20" Padding="11,5">
+                    <Grid>
+                        <Grid.ColumnDefinitions>
+                            <ColumnDefinition Width="*" />
+                            <ColumnDefinition Width="Auto" />
+                        </Grid.ColumnDefinitions>
+                        <TextBox x:Name="InputBox" BorderThickness="0" Background="Transparent" FontSize="13" VerticalContentAlignment="Center" Padding="2" KeyDown="OnInputKeyDown" />
+                        <Button x:Name="SendButton" Grid.Column="1" BorderThickness="0" Background="Transparent" Foreground="#6F4EA4" FontWeight="SemiBold" Padding="8,2" Click="OnSend" />
+                    </Grid>
+                </Border>
+            </Grid>
+        </Grid>
+    </Grid>
+</Window>

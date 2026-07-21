@@ -52,12 +52,21 @@ public partial class PetWindow : Window
     private readonly AtlasDecoder _atlasDecoder;
     private readonly LivelinessPlanner _livelinessPlanner;
     private LivelinessContext _livelinessContext;
+    private PetSettingsWindow? _settingsWindow;
+    private ConversationBubbleWindow? _chatBubble;
+    private readonly DeepSeekApiKeyStore _apiKeyStore;
+    private readonly DeepSeekChatClient _deepSeekChatClient;
+    private readonly ConversationMemoryStore _conversationMemoryStore;
+    private readonly ConversationMemoryCompactor _conversationMemoryCompactor;
 
     public PetWindow(AppSettings settings, IMonitorService monitorService,
         Action<string> reportError, IRandomSource automaticRandom,
         BehaviorController behaviorController, StartupService startupService, FullscreenDetector fullscreenDetector,
         SettingsSaveQueue saveQueue, PetExitCoordinator exitCoordinator,
-        CodexHatchPetImporter codexImporter, AtlasDecoder atlasDecoder)
+        CodexHatchPetImporter codexImporter, AtlasDecoder atlasDecoder,
+        DeepSeekApiKeyStore apiKeyStore, DeepSeekChatClient deepSeekChatClient,
+        ConversationMemoryStore conversationMemoryStore,
+        ConversationMemoryCompactor conversationMemoryCompactor)
     {
         _settings = settings;
         _monitorService = monitorService;
@@ -70,6 +79,10 @@ public partial class PetWindow : Window
         _exitCoordinator = exitCoordinator;
         _codexImporter = codexImporter;
         _atlasDecoder = atlasDecoder;
+        _apiKeyStore = apiKeyStore;
+        _deepSeekChatClient = deepSeekChatClient;
+        _conversationMemoryStore = conversationMemoryStore;
+        _conversationMemoryCompactor = conversationMemoryCompactor;
         _livelinessPlanner = new LivelinessPlanner(automaticRandom);
         _livelinessContext = new LivelinessContext(ActivityMode.Normal, DateTimeOffset.UtcNow, DateTimeOffset.UtcNow, 0, PetMood.Content, false, settings.Paused, false);
         InitializeComponent();
@@ -99,6 +112,8 @@ public partial class PetWindow : Window
         PreviewMouseMove += OnMouseMove;
         PreviewMouseLeftButtonUp += OnLeftButtonUp;
         PreviewMouseRightButtonUp += OnRightButtonUp;
+        LocationChanged += (_, _) => UpdateChatBubblePosition();
+        SizeChanged += (_, _) => UpdateChatBubblePosition();
     }
 
     private IReadOnlyDictionary<AnimationState, IReadOnlyList<AnimationFrame>> LoadAnimations()
@@ -197,6 +212,11 @@ public partial class PetWindow : Window
 
         Left += dipDelta.X;
         Top += dipDelta.Y;
+        UpdateChatBubblePosition();
+        if (Math.Abs(dipDelta.X) > .01)
+        {
+            ApplyDecision(_behaviorController.Handle(new BehaviorEvent.DragMoved(dipDelta.X < 0 ? -1 : 1)));
+        }
         _dragDistanceX += Math.Abs(dipDelta.X);
         _dragDistanceY += Math.Abs(dipDelta.Y);
         _lastDragScreen = currentScreen;
@@ -271,11 +291,18 @@ public partial class PetWindow : Window
         _ => false
     };
 
+    public string UiLanguage => _settings.UiLanguage;
+    public string PetName => _settings.PetName;
+
     private string GetCommandLabel(PetCommand command) => command switch
     {
-        PetCommand.PauseResume => _settings.Paused ? "Resume" : "Pause",
-        PetCommand.HideWake => IsVisible ? "Hide" : "Wake",
-        _ => TrayController.GetLabel(command)
+        PetCommand.PauseResume => _settings.Paused
+            ? PetLocalization.Text(_settings.UiLanguage, "Resume", "继续")
+            : PetLocalization.Text(_settings.UiLanguage, "Pause", "暂停"),
+        PetCommand.HideWake => IsVisible
+            ? PetLocalization.Text(_settings.UiLanguage, "Hide", "隐藏")
+            : PetLocalization.Text(_settings.UiLanguage, "Wake", "唤醒"),
+        _ => TrayController.GetLabel(command, _settings.UiLanguage, _settings.PetName)
     };
 
     public void ExecuteCommand(PetCommand command)
@@ -291,6 +318,10 @@ public partial class PetWindow : Window
         switch (command)
         {
             case PetCommand.Interact: ApplyDecision(_behaviorController.Handle(new BehaviorEvent.Clicked())); break;
+            case PetCommand.WalkLeft: StartWalking(-1); break;
+            case PetCommand.WalkRight: StartWalking(1); break;
+            case PetCommand.Chat: ShowChat(); break;
+            case PetCommand.PetSettings: ShowSettings(); break;
             case PetCommand.AutomaticWalking: _automaticActions = _settings.AutomaticWalking; break;
             case PetCommand.AlwaysOnTop: Topmost = _settings.AlwaysOnTop; break;
             case PetCommand.Size75:
@@ -321,15 +352,115 @@ public partial class PetWindow : Window
         }
     }
 
+    private void StartWalking(int direction)
+    {
+        Dispatcher.BeginInvoke(DispatcherPriority.Background, () =>
+            ApplyDecision(_behaviorController.Handle(new BehaviorEvent.WalkRequested(direction))));
+    }
+
+    private void ShowSettings()
+    {
+        Dispatcher.BeginInvoke(DispatcherPriority.Background, () =>
+        {
+            if (_settingsWindow?.IsVisible == true)
+            {
+                _settingsWindow.Activate();
+                return;
+            }
+
+            _settingsWindow = new PetSettingsWindow(_settings, _apiKeyStore.HasKey,
+                ApplySettingsFromWindowAsync, ClearConversationMemoryAsync)
+            {
+                Topmost = true
+            };
+            _settingsWindow.Closed += (_, _) => _settingsWindow = null;
+            _settingsWindow.Show();
+        });
+    }
+
+    private async Task ApplySettingsFromWindowAsync(AppSettings requested, string? customPetPath, string? deepSeekApiKey)
+    {
+        var updated = _settings with
+        {
+            Scale = requested.Scale,
+            AutomaticWalking = requested.AutomaticWalking,
+            AlwaysOnTop = requested.AlwaysOnTop,
+            StartWithWindows = requested.StartWithWindows,
+            Paused = requested.Paused,
+            UiLanguage = requested.UiLanguage
+        };
+        if (updated.StartWithWindows != _settings.StartWithWindows)
+        {
+            updated = StartupCommandCoordinator.TrySet(updated, updated.StartWithWindows,
+                _startupService.SetEnabled, _reportError);
+        }
+
+        _settings = updated;
+        _automaticActions = _settings.AutomaticWalking;
+        Topmost = _settings.AlwaysOnTop;
+        Width = 192 * _settings.Scale;
+        Height = 208 * _settings.Scale;
+        ApplyDecision(_behaviorController.Handle(new BehaviorEvent.PauseChanged(_settings.Paused)));
+
+        if (!string.IsNullOrWhiteSpace(customPetPath))
+        {
+            await ImportCustomPetAsync(customPetPath);
+        }
+
+        if (!string.IsNullOrWhiteSpace(deepSeekApiKey))
+        {
+            _apiKeyStore.Save(deepSeekApiKey);
+        }
+
+        SaveSettings();
+    }
+
+    private void ShowChat()
+    {
+        Dispatcher.BeginInvoke(DispatcherPriority.Background, () =>
+        {
+            if (_chatBubble?.IsVisible == true)
+            {
+                _chatBubble.Activate();
+                return;
+            }
+
+            _chatBubble = new ConversationBubbleWindow(_deepSeekChatClient, _conversationMemoryStore,
+                _conversationMemoryCompactor,
+                _settings.UiLanguage, _settings.PetName)
+            {
+                Owner = this
+            };
+            _chatBubble.Closed += (_, _) => _chatBubble = null;
+            _chatBubble.Show();
+            UpdateChatBubblePosition();
+        });
+    }
+
+    private async Task ClearConversationMemoryAsync()
+    {
+        _chatBubble?.Close();
+        await _conversationMemoryStore.ClearAsync();
+    }
+
+    private void UpdateChatBubblePosition()
+    {
+        _chatBubble?.PositionNear(Left, Top, ActualWidth);
+    }
+
+    private async Task ImportCustomPetAsync(string sourcePath)
+    {
+        var importer = new CodexHatchPetImporter(sourcePath, _codexImporter.DestinationPath, _atlasDecoder);
+        var destination = await importer.ImportDefaultAsync();
+        LoadImportedAnimations(destination);
+    }
+
     private async Task ImportFromCodexAsync()
     {
         try
         {
             var destination = await _codexImporter.ImportDefaultAsync();
-            using var stream = File.OpenRead(destination);
-            _animationPlayer.ReplaceAnimations(_atlasDecoder.Decode(stream));
-            _currentFrame = _animationPlayer.CurrentFrame;
-            ShowFrame(_currentFrame);
+            LoadImportedAnimations(destination);
             System.Windows.MessageBox.Show("Codex Hatch Pet 图集已导入并立即生效。", "Chisaki Pet",
                 MessageBoxButton.OK, MessageBoxImage.Information);
         }
@@ -337,6 +468,14 @@ public partial class PetWindow : Window
         {
             _reportError($"无法导入 Codex Hatch Pet 图集：{exception.Message}");
         }
+    }
+
+    private void LoadImportedAnimations(string path)
+    {
+        using var stream = File.OpenRead(path);
+        _animationPlayer.ReplaceAnimations(_atlasDecoder.Decode(stream));
+        _currentFrame = _animationPlayer.CurrentFrame;
+        ShowFrame(_currentFrame);
     }
 
     public void ActivateFromSecondInstance()
@@ -383,7 +522,7 @@ public partial class PetWindow : Window
             _animationPlayer.Play(requiredAnimation, loop: true);
         }
         _animationPlayer.Advance(now - _lastTick);
-        if (Math.Abs(_horizontalVelocity) > .01 && !_isFullscreen && !_settings.Paused && _settings.AutomaticWalking)
+        if (Math.Abs(_horizontalVelocity) > .01 && !_isFullscreen && !_settings.Paused)
         {
             var physical = PointToScreen(new Point(0, 0));
             var toDevice = _hwndSource?.CompositionTarget.TransformToDevice ?? Matrix.Identity;
@@ -456,6 +595,7 @@ public partial class PetWindow : Window
 
     private void OnClosed(object? sender, EventArgs e)
     {
+        _chatBubble?.Close();
         _animationTimer.Stop();
         _animationPlayer.FrameChanged -= OnFrameChanged;
         _animationPlayer.Completed -= OnAnimationCompleted;

@@ -45,6 +45,7 @@ public sealed class BehaviorController
         {
             BehaviorEvent.HiddenChanged hidden => ChangeHidden(hidden.IsHidden),
             BehaviorEvent.DragStarted => ChangeDragging(true),
+            BehaviorEvent.DragMoved drag when _state.IsDragging => AnimateDrag(drag.Direction),
             BehaviorEvent.DragEnded => ChangeDragging(false),
             BehaviorEvent.PauseChanged pause => ChangePaused(pause.IsPaused),
             BehaviorEvent.MenuChanged menu => ChangeMenu(menu.IsOpen),
@@ -70,6 +71,13 @@ public sealed class BehaviorController
 
     private ControllerState ChangeDragging(bool value) =>
         value == _state.IsDragging ? _state : Resolve(_state with { IsDragging = value });
+
+    private ControllerState AnimateDrag(int direction) => direction == 0
+        ? _state
+        : _state with
+        {
+            Animation = direction < 0 ? AnimationState.RunningLeft : AnimationState.RunningRight
+        };
 
     private ControllerState ChangePaused(bool value) =>
         value == _state.IsPaused ? _state : Resolve(_state with { IsPaused = value });
@@ -154,18 +162,19 @@ public sealed class BehaviorController
 
     private static BehaviorDecision ToDecision(ControllerState state)
     {
-        var velocity = state.Animation switch
+        var velocity = state.Mode == BehaviorMode.Walking ? state.Animation switch
         {
             AnimationState.RunningLeft => -WalkingSpeed,
             AnimationState.RunningRight => WalkingSpeed,
             _ => 0
-        };
+        } : 0;
 
         return new BehaviorDecision(
             state.Mode,
             state.Animation,
             velocity,
-            state.Mode == BehaviorMode.Walking,
+            state.Mode == BehaviorMode.Walking ||
+                state.Mode == BehaviorMode.Dragging && state.Animation is (AnimationState.RunningLeft or AnimationState.RunningRight),
             state.NextAutomaticActionDeadline);
     }
 

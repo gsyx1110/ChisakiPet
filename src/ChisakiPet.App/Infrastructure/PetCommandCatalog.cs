@@ -3,6 +3,10 @@ namespace ChisakiPet.App.Infrastructure;
 public enum PetCommand
 {
     Interact,
+    WalkLeft,
+    WalkRight,
+    Chat,
+    PetSettings,
     AutomaticWalking,
     AlwaysOnTop,
     Size75,
@@ -26,7 +30,10 @@ public static class PetCommandCatalog
     public static IReadOnlyList<PetCommand> Commands { get; } = Array.AsReadOnly(
         new[]
         {
-            PetCommand.Interact, PetCommand.AutomaticWalking, PetCommand.AlwaysOnTop,
+            PetCommand.Interact, PetCommand.WalkLeft, PetCommand.WalkRight,
+            PetCommand.Chat,
+            PetCommand.PetSettings,
+            PetCommand.AutomaticWalking, PetCommand.AlwaysOnTop,
             PetCommand.Size75, PetCommand.Size100, PetCommand.Size125, PetCommand.Size150,
             PetCommand.Startup, PetCommand.PauseResume,
             PetCommand.HideWake, PetCommand.ImportFromCodex, PetCommand.Exit
