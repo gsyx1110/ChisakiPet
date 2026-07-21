@@ -1,3 +1,5 @@
+using ChisakiPet.App.Animation;
+
 namespace ChisakiPet.App.Behavior;
 
 public abstract record BehaviorEvent
@@ -25,7 +27,7 @@ public abstract record BehaviorEvent
 
     public sealed record DoubleClicked : BehaviorEvent;
 
-    public sealed record AmbientRequested : BehaviorEvent;
+    public sealed record AmbientRequested(AnimationState? Animation = null) : BehaviorEvent;
 
     public sealed record AnimationCompleted : BehaviorEvent;
 

@@ -58,8 +58,8 @@ public sealed class BehaviorController
             BehaviorEvent.WalkRequested walk => Walk(walk.Direction),
             BehaviorEvent.Clicked => Interact(AnimationState.Waiting),
             BehaviorEvent.DoubleClicked => Interact(SelectRandom(DoubleClickActions)),
-            BehaviorEvent.AmbientRequested when _state.Mode == BehaviorMode.Idle =>
-                Interact(SelectRandom(AmbientActions)),
+            BehaviorEvent.AmbientRequested ambient when _state.Mode == BehaviorMode.Idle =>
+                Interact(ambient.Animation ?? SelectRandom(AmbientActions)),
             _ => _state
         };
 

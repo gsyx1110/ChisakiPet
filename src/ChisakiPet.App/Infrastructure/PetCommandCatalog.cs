@@ -15,6 +15,10 @@ public enum PetCommand
     Size150,
     Startup,
     PauseResume,
+    ActivityQuiet,
+    ActivityNormal,
+    ActivityLively,
+    ActivityWorkCompanion,
     HideWake,
     ImportFromCodex,
     Exit
@@ -36,6 +40,8 @@ public static class PetCommandCatalog
             PetCommand.AutomaticWalking, PetCommand.AlwaysOnTop,
             PetCommand.Size75, PetCommand.Size100, PetCommand.Size125, PetCommand.Size150,
             PetCommand.Startup, PetCommand.PauseResume,
+            PetCommand.ActivityQuiet, PetCommand.ActivityNormal, PetCommand.ActivityLively,
+            PetCommand.ActivityWorkCompanion,
             PetCommand.HideWake, PetCommand.ImportFromCodex, PetCommand.Exit
         });
 }

@@ -66,6 +66,15 @@ public sealed class BehaviorControllerTests
         Assert.False(decision.Loop);
     }
 
+    [Fact]
+    public void AmbientRequestUsesPlannerAnimation()
+    {
+        var decision = CreateController().Handle(new BehaviorEvent.AmbientRequested(AnimationState.Review));
+
+        Assert.Equal(BehaviorMode.Interacting, decision.Mode);
+        Assert.Equal(AnimationState.Review, decision.Animation);
+    }
+
     [Theory]
     [InlineData(0, AnimationState.Waving)]
     [InlineData(1, AnimationState.Jumping)]

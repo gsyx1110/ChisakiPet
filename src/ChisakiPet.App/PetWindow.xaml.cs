@@ -84,7 +84,8 @@ public partial class PetWindow : Window
         _conversationMemoryStore = conversationMemoryStore;
         _conversationMemoryCompactor = conversationMemoryCompactor;
         _livelinessPlanner = new LivelinessPlanner(automaticRandom);
-        _livelinessContext = new LivelinessContext(ActivityMode.Normal, DateTimeOffset.UtcNow, DateTimeOffset.UtcNow, 0, PetMood.Content, false, settings.Paused, false);
+        var now = DateTimeOffset.UtcNow;
+        _livelinessContext = new LivelinessContext(settings.ActivityMode, now, now, 0, PetMood.Content, false, settings.Paused, false);
         InitializeComponent();
         Left = settings.Left ?? Left;
         Top = settings.Top ?? Top;
@@ -140,6 +141,7 @@ public partial class PetWindow : Window
     {
         ShowFrame(_currentFrame);
         ApplyDecision(_behaviorController.Handle(new BehaviorEvent.FullscreenChanged(false)));
+        SyncLivelinessFlags(isFullscreen: false);
         if (_settings.Paused)
         {
             ApplyDecision(_behaviorController.Handle(new BehaviorEvent.PauseChanged(true)));
@@ -262,7 +264,7 @@ public partial class PetWindow : Window
         {
             var item = new MenuItem { Header = GetCommandLabel(command), Tag = command,
                 IsCheckable = command is PetCommand.AutomaticWalking or PetCommand.AlwaysOnTop or PetCommand.Startup or
-                    PetCommand.PauseResume or PetCommand.HideWake || TrayController.IsSize(command),
+                    PetCommand.PauseResume or PetCommand.HideWake || TrayController.IsSize(command) || TrayController.IsActivity(command),
                 IsChecked = IsCommandChecked(command) };
             item.Click += (_, _) => ExecuteCommand((PetCommand)item.Tag);
             if (TrayController.IsSize(command)) sizeMenu.Items.Add(item); else menu.Items.Add(item);
@@ -284,6 +286,10 @@ public partial class PetWindow : Window
         PetCommand.Startup => _settings.StartWithWindows,
         PetCommand.PauseResume => _settings.Paused,
         PetCommand.HideWake => !IsVisible,
+        PetCommand.ActivityQuiet => _settings.ActivityMode == ActivityMode.Quiet,
+        PetCommand.ActivityNormal => _settings.ActivityMode == ActivityMode.Normal,
+        PetCommand.ActivityLively => _settings.ActivityMode == ActivityMode.Lively,
+        PetCommand.ActivityWorkCompanion => _settings.ActivityMode == ActivityMode.WorkCompanion,
         PetCommand.Size75 => Math.Abs(_settings.Scale - .75) < .01,
         PetCommand.Size100 => Math.Abs(_settings.Scale - 1.0) < .01,
         PetCommand.Size125 => Math.Abs(_settings.Scale - 1.25) < .01,
@@ -323,6 +329,12 @@ public partial class PetWindow : Window
             case PetCommand.Chat: ShowChat(); break;
             case PetCommand.PetSettings: ShowSettings(); break;
             case PetCommand.AutomaticWalking: _automaticActions = _settings.AutomaticWalking; break;
+            case PetCommand.ActivityQuiet:
+            case PetCommand.ActivityNormal:
+            case PetCommand.ActivityLively:
+            case PetCommand.ActivityWorkCompanion:
+                SyncLivelinessFlags();
+                break;
             case PetCommand.AlwaysOnTop: Topmost = _settings.AlwaysOnTop; break;
             case PetCommand.Size75:
             case PetCommand.Size100:
@@ -334,10 +346,12 @@ public partial class PetWindow : Window
             case PetCommand.Startup: break;
             case PetCommand.PauseResume:
                 ApplyDecision(_behaviorController.Handle(new BehaviorEvent.PauseChanged(_settings.Paused)));
+                SyncLivelinessFlags(isPaused: _settings.Paused);
                 break;
             case PetCommand.HideWake:
                 var hide = IsVisible;
                 ApplyDecision(_behaviorController.Handle(new BehaviorEvent.HiddenChanged(hide)));
+                SyncLivelinessFlags(isHidden: hide);
                 if (hide) Hide(); else ActivateFromSecondInstance();
                 break;
             case PetCommand.ImportFromCodex: _ = ImportFromCodexAsync(); break;
@@ -346,7 +360,8 @@ public partial class PetWindow : Window
         }
         if (command is PetCommand.AutomaticWalking or PetCommand.AlwaysOnTop or PetCommand.Size75 or
             PetCommand.Size100 or PetCommand.Size125 or PetCommand.Size150 or
-            PetCommand.Startup or PetCommand.PauseResume)
+            PetCommand.Startup or PetCommand.PauseResume or PetCommand.ActivityQuiet or
+            PetCommand.ActivityNormal or PetCommand.ActivityLively or PetCommand.ActivityWorkCompanion)
         {
             SaveSettings();
         }
@@ -387,6 +402,7 @@ public partial class PetWindow : Window
             AlwaysOnTop = requested.AlwaysOnTop,
             StartWithWindows = requested.StartWithWindows,
             Paused = requested.Paused,
+            ActivityMode = requested.ActivityMode,
             UiLanguage = requested.UiLanguage
         };
         if (updated.StartWithWindows != _settings.StartWithWindows)
@@ -401,6 +417,7 @@ public partial class PetWindow : Window
         Width = 192 * _settings.Scale;
         Height = 208 * _settings.Scale;
         ApplyDecision(_behaviorController.Handle(new BehaviorEvent.PauseChanged(_settings.Paused)));
+        SyncLivelinessFlags(isPaused: _settings.Paused);
 
         if (!string.IsNullOrWhiteSpace(customPetPath))
         {
@@ -481,6 +498,7 @@ public partial class PetWindow : Window
     public void ActivateFromSecondInstance()
     {
         ApplyDecision(_behaviorController.Handle(new BehaviorEvent.HiddenChanged(false)));
+        SyncLivelinessFlags(isHidden: false);
         if (!IsVisible) Show();
         if (WindowState == WindowState.Minimized) WindowState = WindowState.Normal;
         Activate();
@@ -495,6 +513,17 @@ public partial class PetWindow : Window
             PetPlaybackPolicy.ShouldLoop(decision.Animation, decision.Loop));
     }
 
+    private void SyncLivelinessFlags(bool? isPaused = null, bool? isFullscreen = null, bool? isHidden = null)
+    {
+        _livelinessContext = _livelinessContext with
+        {
+            Mode = _settings.ActivityMode,
+            IsPaused = isPaused ?? _settings.Paused,
+            IsFullscreen = isFullscreen ?? _isFullscreen,
+            IsHidden = isHidden ?? !IsVisible
+        };
+    }
+
     private void OnAnimationTick(object? sender, EventArgs e)
     {
         var now = DateTimeOffset.UtcNow;
@@ -506,13 +535,21 @@ public partial class PetWindow : Window
             {
                 _isFullscreen = fullscreen;
                 ApplyDecision(_behaviorController.Handle(new BehaviorEvent.FullscreenChanged(fullscreen)));
+                SyncLivelinessFlags(isFullscreen: fullscreen);
             }
         }
-        if (_automaticActions && !_isFullscreen && _nextAutomaticAction is { } deadline && now >= deadline)
+        if (_automaticActions && IsVisible && !_isFullscreen && !_settings.Paused &&
+            _nextAutomaticAction is { } deadline && now >= deadline && _behaviorController.Mode == BehaviorMode.Idle)
         {
-            var action = AutomaticActionScheduler.Choose(_automaticRandom.Next(3), _settings.AutomaticWalking,
-                _settings.Paused, _isFullscreen);
-            if (action is not null) ApplyDecision(_behaviorController.Handle(action));
+            SyncLivelinessFlags();
+            var action = _livelinessPlanner.TryNextAutomaticAction(_livelinessContext,
+                _behaviorController.Mode, _animationPlayer.State);
+            if (action is not null)
+            {
+                _livelinessContext = _livelinessPlanner.RecordIgnoredAction(_livelinessContext);
+                ApplyDecision(_behaviorController.Handle(new BehaviorEvent.AmbientRequested(action.Animation)));
+                _nextAutomaticAction = now.Add(action.Cooldown);
+            }
         }
         var requiredAnimation = MotionAnimationSynchronizer.GetRequiredState(
             _horizontalVelocity,

@@ -44,7 +44,7 @@ public sealed class TrayController : IDisposable
                 };
                 if (isChecked is null) continue;
                 item.Checked = isChecked(command);
-                item.CheckOnClick = command is PetCommand.AutomaticWalking or PetCommand.AlwaysOnTop or PetCommand.Startup || IsSize(command);
+                item.CheckOnClick = command is PetCommand.AutomaticWalking or PetCommand.AlwaysOnTop or PetCommand.Startup || IsSize(command) || IsActivity(command);
             }
         };
         _icon.DoubleClick += (_, _) => execute(PetCommand.HideWake);
@@ -55,6 +55,9 @@ public sealed class TrayController : IDisposable
 
     public static bool IsSize(PetCommand command) => command is
         PetCommand.Size75 or PetCommand.Size100 or PetCommand.Size125 or PetCommand.Size150;
+
+    public static bool IsActivity(PetCommand command) => command is
+        PetCommand.ActivityQuiet or PetCommand.ActivityNormal or PetCommand.ActivityLively or PetCommand.ActivityWorkCompanion;
 
     public void Dispose() { _icon.Visible = false; _icon.ContextMenuStrip?.Dispose(); _icon.Dispose(); }
 }

@@ -1,4 +1,5 @@
 using ChisakiPet.App.Models;
+using ChisakiPet.App.Behavior;
 
 namespace ChisakiPet.App.Infrastructure;
 
@@ -19,6 +20,10 @@ public static class PetSettingsCoordinator
         PetCommand.Size150 => settings with { Scale = 1.5 },
         PetCommand.Startup => settings with { StartWithWindows = !settings.StartWithWindows },
         PetCommand.PauseResume => settings with { Paused = !settings.Paused },
+        PetCommand.ActivityQuiet => settings with { ActivityMode = ActivityMode.Quiet },
+        PetCommand.ActivityNormal => settings with { ActivityMode = ActivityMode.Normal },
+        PetCommand.ActivityLively => settings with { ActivityMode = ActivityMode.Lively },
+        PetCommand.ActivityWorkCompanion => settings with { ActivityMode = ActivityMode.WorkCompanion },
         _ => settings
     };
 }
