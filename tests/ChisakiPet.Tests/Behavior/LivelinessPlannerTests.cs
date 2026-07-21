@@ -87,7 +87,7 @@ public sealed class LivelinessPlannerTests
     {
         var planner = new LivelinessPlanner(new FixedRandom(0), new FixedTimeProvider(new DateTimeOffset(2026, 1, 1, 23, 0, 0, TimeSpan.Zero)));
         var action = planner.NextIdleAction(Context(ActivityMode.Normal, PetMood.Energetic));
-        Assert.Equal(AnimationState.Waiting, action.Animation);
+        Assert.Equal(AnimationState.Jumping, action.Animation);
         Assert.Equal(PetMood.Energetic, action.Mood);
     }
 

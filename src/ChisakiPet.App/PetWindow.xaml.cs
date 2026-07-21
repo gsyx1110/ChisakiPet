@@ -102,7 +102,7 @@ public partial class PetWindow : Window
 
         _animationTimer = new DispatcherTimer(DispatcherPriority.Render)
         {
-            Interval = TimeSpan.FromMilliseconds(16)
+            Interval = AnimationTickInterval(settings.LowPowerMode)
         };
         _animationTimer.Tick += OnAnimationTick;
 
@@ -119,23 +119,46 @@ public partial class PetWindow : Window
 
     private IReadOnlyDictionary<AnimationState, IReadOnlyList<AnimationFrame>> LoadAnimations()
     {
+        IReadOnlyDictionary<AnimationState, IReadOnlyList<AnimationFrame>> baseAnimations;
         if (_codexImporter.ExistingImportedAtlasPath is { } importedPath)
         {
             using var external = File.OpenRead(importedPath);
-            return _atlasDecoder.Decode(external);
+            baseAnimations = _atlasDecoder.Decode(external);
+        }
+        else
+        {
+            var resource = Application.GetResourceStream(new Uri("pack://application:,,,/Assets/spritesheet.webp"));
+            if (resource is null)
+                throw new FileNotFoundException("The packaged Chisaki animation atlas was not found.");
+
+            using (resource.Stream)
+                baseAnimations = _atlasDecoder.Decode(resource.Stream);
         }
 
-        var resource = Application.GetResourceStream(new Uri("pack://application:,,,/Assets/spritesheet.webp"));
-        if (resource is null)
+        var animations = baseAnimations.ToDictionary(pair => pair.Key, pair => pair.Value);
+        foreach (var (state, name) in ExtraAnimationResources)
         {
-            throw new FileNotFoundException("The packaged Chisaki animation atlas was not found.");
+            var resource = Application.GetResourceStream(
+                new Uri($"pack://application:,,,/Assets/Extra/{name}.png"));
+            if (resource is null) continue;
+            using (resource.Stream)
+                animations[state] = _atlasDecoder.DecodeStrip(resource.Stream);
         }
-
-        using (resource.Stream)
-        {
-            return _atlasDecoder.Decode(resource.Stream);
-        }
+        return animations;
     }
+
+    private static readonly IReadOnlyDictionary<AnimationState, string> ExtraAnimationResources =
+        new Dictionary<AnimationState, string>
+        {
+            [AnimationState.Waving] = "click-reaction",
+            [AnimationState.Waiting] = "sleepy",
+            [AnimationState.Review] = "focus",
+            [AnimationState.Failed] = "protest",
+            [AnimationState.Jumping] = "excited",
+            [AnimationState.Stretch] = "stretch",
+            [AnimationState.Happy] = "happy",
+            [AnimationState.WeaponInteraction] = "weapon-interaction"
+        };
 
     private void OnLoaded(object sender, RoutedEventArgs e)
     {
@@ -403,7 +426,10 @@ public partial class PetWindow : Window
             StartWithWindows = requested.StartWithWindows,
             Paused = requested.Paused,
             ActivityMode = requested.ActivityMode,
-            UiLanguage = requested.UiLanguage
+            UiLanguage = requested.UiLanguage,
+            Personality = requested.Personality,
+            RememberConversations = requested.RememberConversations
+            ,LowPowerMode = requested.LowPowerMode
         };
         if (updated.StartWithWindows != _settings.StartWithWindows)
         {
@@ -413,6 +439,7 @@ public partial class PetWindow : Window
 
         _settings = updated;
         _automaticActions = _settings.AutomaticWalking;
+        _animationTimer.Interval = AnimationTickInterval(_settings.LowPowerMode);
         Topmost = _settings.AlwaysOnTop;
         Width = 192 * _settings.Scale;
         Height = 208 * _settings.Scale;
@@ -444,7 +471,7 @@ public partial class PetWindow : Window
 
             _chatBubble = new ConversationBubbleWindow(_deepSeekChatClient, _conversationMemoryStore,
                 _conversationMemoryCompactor,
-                _settings.UiLanguage, _settings.PetName)
+                _settings.UiLanguage, _settings.PetName, _settings.Personality, _settings.RememberConversations)
             {
                 Owner = this
             };
@@ -591,6 +618,9 @@ public partial class PetWindow : Window
             _reportError($"Chisaki could not save settings: {task.Exception?.GetBaseException().Message}")),
             CancellationToken.None, TaskContinuationOptions.OnlyOnFaulted, TaskScheduler.Default);
     }
+
+    private static TimeSpan AnimationTickInterval(bool lowPowerMode) =>
+        TimeSpan.FromMilliseconds(lowPowerMode ? 50 : 16);
 
     private void PersistCurrentPosition()
     {

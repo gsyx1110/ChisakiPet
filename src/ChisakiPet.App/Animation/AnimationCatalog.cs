@@ -9,6 +9,9 @@ public static class AnimationCatalog
 
     public static IReadOnlyList<int> FrameCounts { get; } = [6, 8, 8, 4, 5, 8, 6, 6, 6];
 
+    public static IReadOnlyList<AnimationState> AtlasStates { get; } =
+        Enum.GetValues<AnimationState>().Take(Rows).ToArray();
+
     public static int Row(AnimationState state) => (int)state;
 
     public static int Count(AnimationState state) => FrameCounts[(int)state];

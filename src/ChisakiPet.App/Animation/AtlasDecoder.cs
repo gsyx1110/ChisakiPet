@@ -30,12 +30,27 @@ public sealed class AtlasDecoder : IAtlasDecoder
                 $"Animation atlas must be {ExpectedWidth}x{ExpectedHeight}, but was {bitmap.Width}x{bitmap.Height}.");
         }
 
-        var animations = Enum.GetValues<AnimationState>()
+        var animations = AnimationCatalog.AtlasStates
             .ToDictionary(state => state, state => DecodeState(bitmap, state));
         return new ReadOnlyDictionary<AnimationState, IReadOnlyList<AnimationFrame>>(animations);
     }
 
     public void Validate(Stream stream) { _ = Decode(stream); }
+
+    public IReadOnlyList<AnimationFrame> DecodeStrip(Stream stream)
+    {
+        ArgumentNullException.ThrowIfNull(stream);
+        using var bitmap = SKBitmap.Decode(stream)
+            ?? throw new InvalidDataException("The animation strip could not be decoded.");
+        if (bitmap.Height != AnimationCatalog.CellHeight ||
+            bitmap.Width < AnimationCatalog.CellWidth || bitmap.Width % AnimationCatalog.CellWidth != 0)
+        {
+            throw new InvalidDataException("Animation strips must contain 192x208 horizontal frames.");
+        }
+
+        return Array.AsReadOnly(Enumerable.Range(0, bitmap.Width / AnimationCatalog.CellWidth)
+            .Select(column => DecodeFrame(bitmap, 0, column)).ToArray());
+    }
 
     private static IReadOnlyList<AnimationFrame> DecodeState(SKBitmap bitmap, AnimationState state)
     {

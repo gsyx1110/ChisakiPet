@@ -10,5 +10,8 @@ public enum AnimationState
     Failed,
     Waiting,
     Running,
-    Review
+    Review,
+    Stretch,
+    Happy,
+    WeaponInteraction
 }

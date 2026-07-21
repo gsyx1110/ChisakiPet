@@ -13,7 +13,10 @@ public sealed record AppSettings(
     bool Paused = false,
     ActivityMode ActivityMode = ActivityMode.Normal,
     string UiLanguage = "zh-CN",
-    string PetName = "Chisaki")
+    string PetName = "Chisaki",
+    string Personality = "温柔、活泼、体贴，尊重用户边界",
+    bool RememberConversations = true,
+    bool LowPowerMode = false)
 {
     public static AppSettings Default { get; } = new();
 }

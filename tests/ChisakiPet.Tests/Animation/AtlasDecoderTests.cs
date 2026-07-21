@@ -13,7 +13,7 @@ public sealed class AtlasDecoderTests
         var animations = new AtlasDecoder().Decode(stream);
 
         Assert.Equal(AnimationCatalog.Rows, animations.Count);
-        foreach (var state in Enum.GetValues<AnimationState>())
+        foreach (var state in AnimationCatalog.AtlasStates)
         {
             var frames = animations[state];
             Assert.Equal(AnimationCatalog.Count(state), frames.Count);

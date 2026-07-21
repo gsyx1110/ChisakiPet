@@ -56,6 +56,7 @@
             <CheckBox x:Name="AlwaysOnTopBox" Content="Keep pet above other windows" Margin="0,0,0,8" />
             <CheckBox x:Name="StartupBox" Content="Start Chisaki Pet with Windows" Margin="0,0,0,8" />
             <CheckBox x:Name="PausedBox" Content="Pause animations and movement" />
+            <CheckBox x:Name="LowPowerModeBox" Content="Low power mode" Margin="0,8,0,0" />
         </StackPanel>
 
         <ScrollViewer Grid.Row="5" Margin="0,18,0,0" VerticalScrollBarVisibility="Auto">
@@ -63,12 +64,19 @@
             <TextBlock x:Name="AiHeader" Text="AI chat" FontWeight="SemiBold" />
             <TextBlock x:Name="AiDescription" Text="Connect your pet to an AI service. Your API key is encrypted for this Windows user."
                        TextWrapping="Wrap" Foreground="#606060" Margin="0,4,0,8" />
+            <TextBlock x:Name="PersonalityLabel" Text="Personality" Margin="0,0,0,4" />
+            <TextBox x:Name="PersonalityBox" Height="52" AcceptsReturn="True" TextWrapping="Wrap" Margin="0,0,0,8" />
             <PasswordBox x:Name="DeepSeekKeyBox" Height="28" MaxLength="256" />
             <TextBlock x:Name="DeepSeekKeyStatus" Foreground="#606060" Margin="0,4,0,10" />
             <TextBlock x:Name="MemoryDescription" Text="Role: companion · persistent 500K long-term context."
                        TextWrapping="Wrap" Foreground="#606060" Margin="0,0,0,8" />
-            <Button x:Name="ClearMemoryButton" Content="Clear conversation memory" Click="OnClearMemory"
-                    HorizontalAlignment="Left" Padding="12,5" Margin="0,0,0,16" />
+            <CheckBox x:Name="RememberConversationsBox" Content="Automatically save long-term memory" Margin="0,0,0,8" />
+            <StackPanel Orientation="Horizontal" Margin="0,0,0,16">
+                <Button x:Name="OpenMemoryFolderButton" Content="Open memory folder" Click="OnOpenMemoryFolder"
+                        Padding="12,5" Margin="0,0,8,0" />
+                <Button x:Name="ClearMemoryButton" Content="Clear conversation memory" Click="OnClearMemory"
+                        Padding="12,5" />
+            </StackPanel>
             <TextBlock x:Name="CustomPetHeader" Text="Custom pet" FontWeight="SemiBold" />
             <TextBlock x:Name="CustomPetDescription" Text="Choose a 1536 × 1872 WebP or PNG animation atlas. It will replace the current pet immediately."
                        TextWrapping="Wrap" Foreground="#606060" Margin="0,4,0,10" />

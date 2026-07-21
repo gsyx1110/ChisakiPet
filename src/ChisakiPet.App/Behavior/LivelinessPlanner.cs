@@ -91,11 +91,19 @@ public sealed class LivelinessPlanner
             return [AnimationState.Waiting, AnimationState.Idle];
         if (context.Mode == ActivityMode.WorkCompanion)
             return [AnimationState.Review, AnimationState.Waiting, AnimationState.Idle];
+        if (context.Mood == PetMood.Energetic)
+            return [AnimationState.Jumping, AnimationState.Happy, AnimationState.Stretch];
+        if (context.Mood == PetMood.Curious)
+            return [AnimationState.Waving, AnimationState.WeaponInteraction];
+        if (context.Mood == PetMood.Bored)
+            return [AnimationState.Failed, AnimationState.Waiting];
+        if (context.Mood == PetMood.Focused)
+            return [AnimationState.Review, AnimationState.WeaponInteraction];
         return context.Mode switch
         {
             ActivityMode.Quiet => [AnimationState.Waiting, AnimationState.Idle],
-            ActivityMode.Lively => [AnimationState.Jumping, AnimationState.Waving, AnimationState.Review],
-            _ => [AnimationState.Waiting, AnimationState.Waving, AnimationState.Review, AnimationState.Idle]
+            ActivityMode.Lively => [AnimationState.Jumping, AnimationState.Waving, AnimationState.Stretch, AnimationState.Happy],
+            _ => [AnimationState.Waiting, AnimationState.Waving, AnimationState.Stretch, AnimationState.Review, AnimationState.Idle]
         };
     }
 

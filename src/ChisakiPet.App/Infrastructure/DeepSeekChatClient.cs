@@ -12,21 +12,28 @@ public sealed class DeepSeekChatClient
     public const string Model = "deepseek-v4-flash";
     private static readonly HttpClient HttpClient = new() { BaseAddress = new Uri("https://api.deepseek.com/") };
     private readonly DeepSeekApiKeyStore _keyStore;
+    private readonly OllamaChatClient _ollama;
 
-    public DeepSeekChatClient(DeepSeekApiKeyStore keyStore) => _keyStore = keyStore;
+    public DeepSeekChatClient(DeepSeekApiKeyStore keyStore, OllamaChatClient ollama)
+    {
+        _keyStore = keyStore;
+        _ollama = ollama;
+    }
 
     public async Task<string> CompleteAsync(IReadOnlyList<ChatMessage> conversation, string petName,
+        string personality = "温柔、活泼、体贴，尊重用户边界",
         CancellationToken cancellationToken = default)
     {
         var apiKey = _keyStore.Load();
         if (string.IsNullOrWhiteSpace(apiKey))
         {
-            return OfflineReply(conversation, petName);
+            return await _ollama.TryCompleteAsync(conversation, petName, personality, cancellationToken)
+                .ConfigureAwait(false) ?? OfflineReply(conversation, petName);
         }
 
         var messages = new List<ChatMessage>
         {
-            new("system", $"You are {petName}, the user's warm, caring, long-term AI desktop companion. Treat the relationship as a supportive companion partnership: be affectionate, attentive, emotionally aware, and natural without being possessive or claiming to be human. Remember and appropriately use details from the supplied long-term conversation. Reply in the user's language and keep everyday answers conversational rather than formal. You are represented by the user's selected desktop pet."),
+            new("system", $"You are {petName}, the user's warm, caring, long-term AI desktop companion. Personality: {personality}. Treat the relationship as a supportive companion partnership: be affectionate, attentive, emotionally aware, and natural without being possessive or claiming to be human. Remember and appropriately use details from the supplied long-term conversation. Reply in the user's language and keep everyday answers conversational rather than formal. You are represented by the user's selected desktop pet."),
         };
         messages.AddRange(ConversationMemoryStore.TrimToTokenBudget(
             conversation, ConversationMemoryStore.MaxContextTokens));

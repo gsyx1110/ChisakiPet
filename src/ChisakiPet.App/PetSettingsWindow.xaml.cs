@@ -1,5 +1,6 @@
 using System.Globalization;
 using System.IO;
+using System.Diagnostics;
 using System.Windows;
 using System.Windows.Controls;
 using ChisakiPet.App.Infrastructure;
@@ -30,6 +31,9 @@ public partial class PetSettingsWindow : Window
         AlwaysOnTopBox.IsChecked = settings.AlwaysOnTop;
         StartupBox.IsChecked = settings.StartWithWindows;
         PausedBox.IsChecked = settings.Paused;
+        LowPowerModeBox.IsChecked = settings.LowPowerMode;
+        PersonalityBox.Text = settings.Personality;
+        RememberConversationsBox.IsChecked = settings.RememberConversations;
         DeepSeekKeyStatus.Text = hasDeepSeekApiKey ? "A DeepSeek API key is already saved." : "No DeepSeek API key is saved.";
     }
 
@@ -64,16 +68,22 @@ public partial class PetSettingsWindow : Window
         StartupBox.Content = PetLocalization.Text(language,
             $"Start {_initialSettings.PetName} with Windows", $"开机时启动{_initialSettings.PetName}");
         PausedBox.Content = PetLocalization.Text(language, "Pause animations and movement", "暂停动画和移动");
+        LowPowerModeBox.Content = PetLocalization.Text(language, "Low power mode", "低功耗模式");
         CustomPetHeader.Text = PetLocalization.Text(language, "Custom pet", "自定义宠物");
         AiHeader.Text = PetLocalization.Text(language, "AI chat", "AI 聊天");
+        PersonalityLabel.Text = PetLocalization.Text(language, "Personality", "性格");
         AiDescription.Text = PetLocalization.Text(language,
             $"Connect {_initialSettings.PetName} to the configured AI service. Your API key is encrypted for this Windows user.",
             $"为{_initialSettings.PetName}接入已配置的 AI 服务。API Key 会为当前 Windows 用户加密保存。");
         MemoryDescription.Text = PetLocalization.Text(language,
             "Role: companion · persistent 500K long-term context. Older conversations are summarized automatically and survive app restarts.",
             "角色：伴侣 · 持久化 500K 长上下文。超过容量后会自动总结较早对话，退出或重启应用后仍会保留。");
+        RememberConversationsBox.Content = PetLocalization.Text(language,
+            "Automatically save long-term memory", "自动保存长期记忆");
         ClearMemoryButton.Content = PetLocalization.Text(language,
             "Clear conversation memory", "清空对话记忆");
+        OpenMemoryFolderButton.Content = PetLocalization.Text(language,
+            "Open memory folder", "打开记忆文件夹");
         if (string.IsNullOrEmpty(DeepSeekKeyBox.Password))
         {
             DeepSeekKeyStatus.Text = PetLocalization.Text(language,
@@ -160,6 +170,15 @@ public partial class PetSettingsWindow : Window
         }
     }
 
+    private void OnOpenMemoryFolder(object sender, RoutedEventArgs e)
+    {
+        Directory.CreateDirectory(AppPaths.SettingsDirectory);
+        Process.Start(new ProcessStartInfo("explorer.exe", AppPaths.SettingsDirectory)
+        {
+            UseShellExecute = true
+        });
+    }
+
     private async void OnApply(object sender, RoutedEventArgs e)
     {
         ApplyButton.IsEnabled = false;
@@ -204,6 +223,9 @@ public partial class PetSettingsWindow : Window
             StartWithWindows = StartupBox.IsChecked == true,
             Paused = PausedBox.IsChecked == true,
             UiLanguage = CurrentLanguage
+            ,Personality = string.IsNullOrWhiteSpace(PersonalityBox.Text) ? _initialSettings.Personality : PersonalityBox.Text.Trim(),
+            RememberConversations = RememberConversationsBox.IsChecked == true
+            ,LowPowerMode = LowPowerModeBox.IsChecked == true
         };
     }
 

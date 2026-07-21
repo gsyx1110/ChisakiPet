@@ -23,6 +23,21 @@ public partial class App : System.Windows.Application
     protected override async void OnStartup(StartupEventArgs e)
     {
         base.OnStartup(e);
+        DispatcherUnhandledException += (_, args) =>
+        {
+            CrashLog.Write(args.Exception, "WPF dispatcher");
+            args.Handled = false;
+        };
+        AppDomain.CurrentDomain.UnhandledException += (_, args) =>
+        {
+            if (args.ExceptionObject is Exception exception)
+                CrashLog.Write(exception, "AppDomain");
+        };
+        TaskScheduler.UnobservedTaskException += (_, args) =>
+        {
+            CrashLog.Write(args.Exception, "Unobserved task");
+            args.SetObserved();
+        };
         try
         {
             var store = new AtomicJsonSettingsStore(AppPaths.SettingsDirectory);
@@ -46,6 +61,7 @@ public partial class App : System.Windows.Application
             services.AddSingleton<AtlasDecoder>();
             services.AddSingleton<CodexHatchPetImporter>();
             services.AddSingleton<DeepSeekApiKeyStore>();
+            services.AddSingleton<OllamaChatClient>();
             services.AddSingleton<ConversationMemoryStore>();
             services.AddSingleton<DeepSeekChatClient>();
             services.AddSingleton<ConversationMemoryCompactor>();

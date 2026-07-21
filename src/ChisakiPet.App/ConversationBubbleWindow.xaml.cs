@@ -15,6 +15,8 @@ public partial class ConversationBubbleWindow : Window
     private readonly ConversationMemoryCompactor _memoryCompactor;
     private readonly string _language;
     private readonly string _petName;
+    private readonly string _personality;
+    private readonly bool _rememberConversations;
     private readonly List<ChatMessage> _conversation = [];
     private readonly CancellationTokenSource _lifetime = new();
     private readonly Task<IReadOnlyList<ChatMessage>> _loadMemoryTask;
@@ -22,14 +24,18 @@ public partial class ConversationBubbleWindow : Window
 
     public ConversationBubbleWindow(DeepSeekChatClient client, ConversationMemoryStore memoryStore,
         ConversationMemoryCompactor memoryCompactor,
-        string language, string petName)
+        string language, string petName, string personality, bool rememberConversations)
     {
         _client = client;
         _memoryStore = memoryStore;
         _memoryCompactor = memoryCompactor;
         _language = language;
         _petName = petName;
-        _loadMemoryTask = memoryStore.LoadAsync(_lifetime.Token);
+        _personality = personality;
+        _rememberConversations = rememberConversations;
+        _loadMemoryTask = rememberConversations
+            ? memoryStore.LoadAsync(_lifetime.Token)
+            : Task.FromResult<IReadOnlyList<ChatMessage>>([]);
         InitializeComponent();
         HeaderText.Text = PetLocalization.Text(language, $"{petName}'s cloud", $"{petName}的云朵");
         ReplyText.Text = PetLocalization.Text(language,
@@ -97,14 +103,16 @@ public partial class ConversationBubbleWindow : Window
             QuestionPanel.Visibility = Visibility.Visible;
             _conversation.Add(new ChatMessage("user", text));
             await CompactMemoryIfNeededAsync();
-            await _memoryStore.SaveAsync(_conversation, _lifetime.Token);
+            if (_rememberConversations)
+                await _memoryStore.SaveAsync(MemoryPrivacyFilter.Sanitize(_conversation), _lifetime.Token);
             ReplyText.Text = PetLocalization.Text(_language, "Let me think…", "让我想想…");
             StatusText.Text = PetLocalization.Text(_language,
                 $"{_petName} is replying…", $"{_petName}正在回复…");
-            var answer = await _client.CompleteAsync(_conversation, _petName, _lifetime.Token);
+            var answer = await _client.CompleteAsync(_conversation, _petName, _personality, _lifetime.Token);
             _conversation.Add(new ChatMessage("assistant", answer));
             await CompactMemoryIfNeededAsync();
-            await _memoryStore.SaveAsync(_conversation, _lifetime.Token);
+            if (_rememberConversations)
+                await _memoryStore.SaveAsync(MemoryPrivacyFilter.Sanitize(_conversation), _lifetime.Token);
             ReplyText.Text = answer;
             StatusText.Text = string.Empty;
         }

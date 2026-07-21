@@ -19,6 +19,7 @@
 
   <ItemGroup>
     <Resource Include="Assets\spritesheet.webp" />
+    <Resource Include="Assets\Extra\*.png" />
     <Resource Include="Assets\chisaki.ico" />
   </ItemGroup>
 
